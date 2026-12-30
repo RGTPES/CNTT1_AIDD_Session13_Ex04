@@ -105,8 +105,21 @@ createServer(async (request, response) => {
   }
 
   if (request.method === 'POST' && url.pathname === '/api/bookings') {
+    const MAX_BOOKING_BODY_BYTES = 16 * 1024;
     let raw = '';
-    for await (const chunk of request) raw += chunk;
+    let totalBytes = 0;
+    let tooLarge = false;
+    for await (const chunk of request) {
+      totalBytes += Buffer.byteLength(chunk);
+      if (totalBytes > MAX_BOOKING_BODY_BYTES) {
+        tooLarge = true;
+        continue;
+      }
+      raw += chunk;
+    }
+    if (tooLarge) {
+      return send(response, 413, {error: 'Dữ liệu gửi lên quá lớn'});
+    }
     let body;
     try {
       body = JSON.parse(raw) || {};

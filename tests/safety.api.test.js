@@ -34,6 +34,14 @@ describe('Booking API safety', () => {
     assert.equal((await post(JSON.stringify({...valid, roomId: 9999}))).status, 400);
   });
 
+  it('rejects an oversized booking payload with 413', async () => {
+    const oversized = JSON.stringify({...valid, title: 'A'.repeat(32 * 1024)});
+    const response = await post(oversized);
+    assert.equal(response.status, 413);
+    assert.equal(typeof response.body.error, 'string');
+    assert.ok(response.body.error.length > 0);
+  });
+
   it('moves a booking to a free time', async () => {
     assert.equal((await post(JSON.stringify({...valid, date: '2030-05-07'}))).status, 201);
     const list = (await server.api('/api/bookings')).body;
